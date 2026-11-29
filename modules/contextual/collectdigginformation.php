@@ -253,7 +253,11 @@ if ( $Module->isCurrentAction( 'CollectInformation' ) )
         // lists ("submitted", "diggs": the member node's children), kept a day since 2026-11-22. Not in the story's
         // smart cache rules (they are not its parents), so cleared here.
         $memberNodes = array();
-        foreach ( array_unique( array( (int)$object->attribute( 'owner_id' ), (int)$user->attribute( 'contentobject_id' ) ) ) as $memberID )
+        $memberIDs = array( (int)$object->attribute( 'owner_id' ), (int)$user->attribute( 'contentobject_id' ) );
+        // every member who voted on the story lists it under "diggs"
+        foreach ( eZDB::instance()->arrayQuery( 'SELECT DISTINCT creator_id FROM digginfocollection WHERE contentobject_id = ' . (int)$ObjectID ) as $voterRow )
+            $memberIDs[] = (int)$voterRow['creator_id'];
+        foreach ( array_unique( $memberIDs ) as $memberID )
         {
             $member = $memberID ? eZContentObject::fetch( $memberID ) : null;
             $memberNode = $member ? $member->attribute( 'main_node' ) : null;
