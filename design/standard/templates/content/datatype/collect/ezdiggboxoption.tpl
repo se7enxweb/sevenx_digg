@@ -1,4 +1,8 @@
-{def $userDuggStory=dugg( $node.object.id, $currentUserID )|not}
+{* $userDuggStory: true while the reader may digg the story. Every anonymous visitor shares the anonymous user,
+   whose votes the vote module tells apart by session, and the page is cached for all of them: never take one
+   visitor's vote as everybody's, or the "digg it" link of that story does nothing for every other visitor. *}
+{def $userDuggStory=true()}
+{if $currentUserID|ne( 10 )}{set $userDuggStory=dugg( $node.object.id, $currentUserID )|not}{/if}
 <form method="post" action={"contextual/action"|ezurl} name="digg{$node.node_id}" id="digg{$node.node_id}">
         <input type="hidden" name="ContentNodeID" value="{$node.node_id}" />
         <input type="hidden" name="ContentObjectID" value="{$node.object.id}" />
