@@ -1,6 +1,12 @@
 Changelog
 =========
 
+1.1.6
+-----
+
+* Updated: The kernel overrides of eZContentObjectTreeNode and eZUser follow Exponential main d0a08ed09e (the
+  three-way merge digg.one runs), so installing the extension no longer takes them back to main 3e522e71c5.
+
 1.1.5
 -----
 
