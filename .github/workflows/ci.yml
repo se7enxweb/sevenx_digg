@@ -18,3 +18,5 @@ concurrency:
 jobs:
   extension:
     uses: se7enxweb/.github/.github/workflows/extension-ci.yml@main
+    with:
+      test-command: php tests/run.php
