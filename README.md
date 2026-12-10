@@ -153,6 +153,41 @@ user, an unexpected answer) the form is posted as before and the page reloads: v
 The style of the notice is in `design/standard/stylesheets/digg_vote.css` (design.ini `FrontendCSSFileList`);
 a theme can set its custom properties (`--digg-vote-status-bg`, `--digg-vote-status-fg` ...).
 
+### Story moderation
+
+A story's full view includes `design:diggmoderation/form.tpl` (`{include uri='design:diggmoderation/form.tpl'
+node=$node}`): a signed-in member reports the story with one reason (spam, off-topic, inappropriate, poor quality,
+the options of the class's `moderation` attribute). The form posts to `diggmoderation/report` with the form token of
+ezformtoken; visitors who are not signed in are asked to sign in. Reports are kept in `digg_moderation_report`, one
+per member and story, apart from the votes; a member cannot report his own story.
+
+When reports from `Threshold` (4) different members are open on a story, the reason with most reports (on a tie,
+the one listed first in `ReasonList`) decides what happens, per `[Reason_<identifier>]`:
+
+* `move`: the story moves under `MoveTargetNodeID` (spam to the ads category; it stays on every list),
+* `hide`: the story is hidden until a moderator unhides it,
+* `demote`: the story moves under `MoveTargetNodeID` when one is set, otherwise it is only flagged,
+* `flag`: nothing changes; the moderator decides.
+
+Every change goes through the kernel's content operations (move, hide, delete to the trash), so workflows, search
+index and caches follow, and the list cache blocks and a LiteSpeed page cache are refreshed. While an action is in
+force no further action is taken on the story.
+
+The moderator (`[MailSettings] Receiver`, else site.ini `AdminEmail`) gets a mail for every action and for the first
+report on a story: an HTML part with the story card (picture, title, category, submitter, the reports per reason as
+bars, the action and its time) and a plain-text part. Its buttons (Revert, Move to category, Hide or Unhide,
+Delete (to trash), Disable submitter, Open in admin) are signed links (HMAC-SHA256 under `[TokenSettings] Secret`,
+action, node, operation, expiry, nonce). A link only opens a confirmation page, so a mail scanner that fetches links
+changes nothing; the page's button posts the form, and the operation runs only for a signed-in user with the policy
+`diggmoderation/act`, when the signature verifies, the link has not expired (`TTL`, 7 days) and was not used before
+(each link works once). Without a secret the mail has no action links.
+
+The admin view `diggmoderation/list` (policy `diggmoderation/act`) lists the actions with their reports and lets a
+moderator revert or change them, and the stories with open reports below the threshold.
+
+Install: create the tables with `sql/diggmoderation-schema.sql`, set the secret and the targets in
+`settings/override/diggmoderation.ini.append.php`, regenerate the autoloads and clear the caches.
+
 ### Settings
 
 `settings/sevenx_digg.ini`, `[VoteSettings]`; override per site in `settings/override/sevenx_digg.ini.append.php`:
@@ -163,12 +198,18 @@ a theme can set its custom properties (`--digg-vote-status-bg`, `--digg-vote-sta
 * `AjaxVote=enabled|disabled`: the AJAX vote.
 * `LiteSpeedPurge=enabled|disabled`: after a vote, send `X-LiteSpeed-Purge` for the pages that show it.
 
+`settings/diggmoderation.ini`: story moderation (`[ModerationSettings]` Threshold, ReasonList, ClassList;
+`[MailSettings]` Receiver, FirstReportMail, SiteURL, AdminURL; `[TokenSettings]` Secret, TTL; one `[Reason_<id>]`
+block per reason with Action and MoveTargetNodeID; `[MoveSettings]` CategoriesNodeID for the move choices). Override
+per site in `settings/override/diggmoderation.ini.append.php`; the secret belongs only there.
+
 After changing them clear the template cache as well (`ezini()` values are compiled into templates).
 
 ### Tests
 
 `php tests/run.php` runs the tests that need neither the kernel nor a database (the vote service's option, purge
-header and answer, and the ezjscore function's request handling); CI runs them on every PHP version.
+header and answer, the ezjscore function's request handling, the moderation threshold, majority reason and actions,
+and the signing, expiry and single use of the moderation links); CI runs them on every PHP version.
 
 
 Troubleshooting
