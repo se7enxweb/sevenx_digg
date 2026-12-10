@@ -1,24 +1,28 @@
 {* $userDuggStory: true while the reader may digg the story. Every anonymous visitor shares the anonymous user,
    whose votes the vote module tells apart by session, and the page is cached for all of them: never take one
    visitor's vote as everybody's, or the "digg it" link of that story does nothing for every other visitor. *}
-{def $userDuggStory=true()}
+{def $userDuggStory=true()
+     $digg_front_node=ezini( 'VoteSettings', 'FrontPageNodeID', 'sevenx_digg.ini' )
+     $digg_categories_node=ezini( 'VoteSettings', 'CategoriesNodeID', 'sevenx_digg.ini' )
+     $digg_notice_url=ezini( 'VoteSettings', 'NoticeURL', 'sevenx_digg.ini' )}
+{if $digg_notice_url|eq( '' )}{set $digg_notice_url='#'}{/if}
 {if $currentUserID|ne( 10 )}{set $userDuggStory=dugg( $node.object.id, $currentUserID )|not}{/if}
 <form method="post" action={"contextual/action"|ezurl} name="digg{$node.node_id}" id="digg{$node.node_id}">
         <input type="hidden" name="ContentNodeID" value="{$node.node_id}" />
         <input type="hidden" name="ContentObjectID" value="{$node.object.id}" />
         <input type="hidden" name="ViewMode" value="full" />
-        <input type="hidden" name="collection_redirect" value="{if $current_node.node_id|eq( 707 )}/{else}{if $node.parent.parent.node_id|eq( 687 )}{if $userDuggStory}{$node.url_alias|ezurl('no')}{else}{$node.parent.url_alias|ezurl('no')}{/if}{else}/{/if}{/if}" />
+        <input type="hidden" name="collection_redirect" value="{if and( $digg_front_node|ne( '' ), $current_node.node_id|eq( $digg_front_node ) )}/{else}{if and( $digg_categories_node|ne( '' ), $node.parent.parent.node_id|eq( $digg_categories_node ) )}{if $userDuggStory}{$node.url_alias|ezurl('no')}{else}{$node.parent.url_alias|ezurl('no')}{/if}{else}/{/if}{/if}" />
 
     <ul class="news-digg">
       <li class="digg-count shade-5" id="main0"><a href=
-      {if $current_node.parent.node_id|ne( 687 )}
+      {if or( $digg_categories_node|eq( '' ), $current_node.parent.node_id|ne( $digg_categories_node ) )}
       {concat("/contextual/diggcollectedinfo/", $node.node_id, "/")|ezurl()}
       {else}
       {concat($node.url_alias, "/")|ezurl()}
       {/if} id="diggs0">{if $total_diggs|ne('')}{cache-block keys=$total_diggs}{$total_diggs}{/cache-block}{else}0{/if} diggs</a></li>
       {if or( $currentUserID|eq( 10 ), $userDuggStory )}
       <li class="digg-it" id="diglink0"><a onClick="{if $userDuggStory}document.getElementById('ActionCollectDiggInformation{$node.node_id}').click(); return false;{/if}" href="#">digg it</a></li>
-      {else}<li class="undigg-it" id="undiglink0"><a onClick="document.getElementsByName('ContentObjectAttribute_data_option_value_{$node.data_map.diggs.id}')[1].checked = true;document.getElementById('ActionCollectDiggInformation{$node.node_id}').click(); return false;" href="https://digg.one/notice">undigg</a></li>{/if}
+      {else}<li class="undigg-it" id="undiglink0"><a onClick="document.getElementsByName('ContentObjectAttribute_data_option_value_{$node.data_map.diggs.id}')[1].checked = true;document.getElementById('ActionCollectDiggInformation{$node.node_id}').click(); return false;" href="{$digg_notice_url|wash}">undigg</a></li>{/if}
     </ul>
     <div class="content-diggs" style="display:none">
 
@@ -57,3 +61,4 @@
 
            </div>
         </form>
+{undef $userDuggStory $digg_front_node $digg_categories_node $digg_notice_url}
