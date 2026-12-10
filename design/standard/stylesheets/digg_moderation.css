@@ -1,0 +1,73 @@
+/* sevenx_digg: story moderation (templates diggmoderation/form.tpl, report.tpl, confirm.tpl). A site's theme can
+   set the custom properties. */
+
+.digg-moderation {
+    margin-top: 0.31rem;
+}
+.digg-moderation-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.digg-moderation-legend {
+    padding: 0;
+    font-weight: bolder;
+}
+.digg-moderation-reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.25rem 0;
+    padding: 0;
+    list-style: none;
+}
+.digg-moderation-reasons label {
+    cursor: pointer;
+}
+.digg-moderation-button {
+    padding: 0.2rem 0.7rem;
+    border: 1px solid currentColor;
+    border-radius: var(--digg-moderation-radius, 4px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.digg-moderation-button:focus-visible,
+.digg-moderation-reasons input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.digg-moderation-page {
+    max-width: 40rem;
+}
+.digg-moderation-notice {
+    padding: 0.5rem 0.75rem;
+    border-left: 4px solid var(--digg-moderation-info, #3d7ab8);
+}
+.digg-moderation-notice--ok {
+    border-left-color: var(--digg-moderation-ok, #2f855a);
+}
+.digg-moderation-notice--error {
+    border-left-color: var(--digg-moderation-error, #b42318);
+}
+.digg-moderation-card {
+    margin: 1rem 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--digg-moderation-border, #cbd2d9);
+    border-radius: var(--digg-moderation-radius, 4px);
+}
+.digg-moderation-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    padding: 0;
+    list-style: none;
+}
+.digg-moderation-confirm select {
+    margin: 0 0.5rem 0.5rem 0;
+}
+.digg-moderation-small {
+    font-size: 0.85em;
+    opacity: 0.8;
+}
