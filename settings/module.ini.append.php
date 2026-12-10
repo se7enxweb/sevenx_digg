@@ -3,5 +3,6 @@
 [ModuleSettings]
 ExtensionRepositories[]=sevenx_digg
 ModuleList[]=contextual
+ModuleList[]=diggmoderation
 
 */ ?>

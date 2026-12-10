@@ -9,5 +9,6 @@ FrontendJavaScriptList[]=digg_vote.js
 
 [StylesheetSettings]
 FrontendCSSFileList[]=digg_vote.css
+FrontendCSSFileList[]=digg_moderation.css
 
 */ ?>
