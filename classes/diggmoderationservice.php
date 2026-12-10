@@ -156,6 +156,7 @@ class DiggModerationService
         if ( !$node )
             return null;
         $state = array( 'parent_node_id' => (int)$node->attribute( 'parent_node_id' ), 'hidden' => (bool)$node->attribute( 'is_hidden' ) );
+        $previousURL = (string)$node->attribute( 'url_alias' );
         $done = false;
         switch ( $plan['action'] )
         {
@@ -187,7 +188,7 @@ class DiggModerationService
         $db->commit();
         eZDebug::writeNotice( 'Story ' . $object->attribute( 'id' ) . ' ' . $action->attribute( 'action' ) . ' (' . $reason . ', ' .
                               $tally['members'] . ' reports)', __METHOD__ );
-        self::afterChange( $object );
+        self::afterChange( $object, $state['parent_node_id'], $previousURL );
         return $action;
     }
 
@@ -207,6 +208,7 @@ class DiggModerationService
         if ( !$object || !$node )
             return array( 'ok' => false, 'message' => 'The story no longer exists (it may be in the trash).', 'action' => null );
         $state = array( 'parent_node_id' => (int)$node->attribute( 'parent_node_id' ), 'hidden' => (bool)$node->attribute( 'is_hidden' ) );
+        $previousURL = (string)$node->attribute( 'url_alias' );
         $ok = false;
         $message = '';
         $newAction = $operation;
@@ -273,7 +275,7 @@ class DiggModerationService
         $action->setAttribute( 'changed_by', (int)$moderator->id() );
         $action->store();
         $db->commit();
-        self::afterChange( $object );
+        self::afterChange( $object, $state['parent_node_id'], $previousURL );
         return array( 'ok' => true, 'message' => $message, 'action' => $record );
     }
 
@@ -438,8 +440,10 @@ class DiggModerationService
      * vote does) and, with [ModerationSettings] LiteSpeedPurge, the LiteSpeed page cache.
      *
      * @param eZContentObject $object
+     * @param int $previousParentNodeID the parent before a move (its listing changed too)
+     * @param string $previousURL the story's address before a move
      */
-    protected static function afterChange( eZContentObject $object )
+    protected static function afterChange( eZContentObject $object, $previousParentNodeID = 0, $previousURL = '' )
     {
         eZContentCacheManager::clearContentCacheIfNeeded( (int)$object->attribute( 'id' ) );
         $expiry = eZExpiryHandler::instance();
@@ -448,10 +452,31 @@ class DiggModerationService
         if ( function_exists( 'opcache_invalidate' ) )
             opcache_invalidate( eZExpiryHandler::filePath(), true );
         $ini = self::ini();
-        if ( $ini->hasVariable( 'ModerationSettings', 'LiteSpeedPurge' ) &&
-             $ini->variable( 'ModerationSettings', 'LiteSpeedPurge' ) === 'enabled' && !headers_sent() && PHP_SAPI !== 'cli' )
-            // a moved or hidden story is on many lists: purge the site's pages
-            header( 'X-LiteSpeed-Purge: *', false );
+        if ( !$ini->hasVariable( 'ModerationSettings', 'LiteSpeedPurge' ) ||
+             $ini->variable( 'ModerationSettings', 'LiteSpeedPurge' ) !== 'enabled' )
+            return;
+        // the same purge set as after a vote: the story where it is now and where it was, every parent, the front
+        // page and the site's listing pages and tags (sevenx_digg.ini [VoteSettings] LiteSpeedPurgePaths, ...Tags)
+        $urls = array( '' );
+        foreach ( array_merge( $object->attribute( 'assigned_nodes' ), $previousParentNodeID ? array( eZContentObjectTreeNode::fetch( $previousParentNodeID ) ) : array() ) as $node )
+        {
+            if ( !$node )
+                continue;
+            $urls[] = $node->attribute( 'url_alias' );
+            foreach ( $node->attribute( 'path' ) as $parent )
+                if ( (int)$parent->attribute( 'depth' ) > 1 )
+                    $urls[] = $parent->attribute( 'url_alias' );
+        }
+        if ( $previousURL !== '' )
+            $urls[] = $previousURL;
+        $list = array();
+        foreach ( $urls as $url )
+        {
+            $url = (string)$url;
+            eZURI::transformURI( $url, false, 'relative' );
+            $list[] = $url;
+        }
+        DiggVoteService::sendPurgeHeader( $list );
     }
 
     /**

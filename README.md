@@ -197,6 +197,10 @@ Install: create the tables with `sql/diggmoderation-schema.sql`, set the secret 
 * `NoticeURL`: where the "undigg" link leads without JavaScript (empty: "#").
 * `AjaxVote=enabled|disabled`: the AJAX vote.
 * `LiteSpeedPurge=enabled|disabled`: after a vote, send `X-LiteSpeed-Purge` for the pages that show it.
+* `LiteSpeedPurgePaths[]`: listing pages to purge as well after a vote or a moderation action (exact paths, e.g.
+  `/stories`, `/all/upcoming`; LiteSpeed purges no query string and nothing below a path).
+* `LiteSpeedPurgeTags[]`: tags to purge as well (`tag=<name>`), for pages whose responses carry `X-LiteSpeed-Tag`,
+  such as listings with offsets.
 
 `settings/diggmoderation.ini`: story moderation (`[ModerationSettings]` Threshold, ReasonList, ClassList;
 `[MailSettings]` Receiver, FirstReportMail, SiteURL, AdminURL; `[TokenSettings]` Secret, TTL; one `[Reason_<id>]`

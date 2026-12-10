@@ -17,6 +17,10 @@ Changelog
   nothing by itself; the confirmation needs a signed-in moderator (`diggmoderation/act`).
 * Added: The admin view `diggmoderation/list`: actions, reports, revert and change.
 * Added: Tests of the moderation rules and links without kernel or database.
+* Updated: After a vote, the LiteSpeed purge also covers the site's listing pages and tags
+  (`sevenx_digg.ini [VoteSettings] LiteSpeedPurgePaths[]`, `LiteSpeedPurgeTags[]`, empty in the package), so
+  /stories, /all/upcoming and the like no longer show an old count for up to 10 minutes. A moderation action
+  purges the same set, plus the story's old address after a move.
 
 1.1.6
 -----

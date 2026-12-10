@@ -71,4 +71,16 @@ class DiggVoteServiceTest
     {
         digg_assert_same( 'enabled', DiggVoteService::setting( 'LiteSpeedPurge', 'enabled' ) );
     }
+
+    public static function testPurgeEntriesAddTheSiteListingsAndTags()
+    {
+        digg_assert_same( array( '/c/news/a-story', '/', '/stories', '/all/upcoming', 'tag=digg-lists' ),
+            DiggVoteService::purgeEntries( array( 'c/news/a-story', '' ), array( '/stories', 'all/upcoming', '/stories?x=1' ), array( 'digg-lists' ) ) );
+    }
+
+    public static function testPurgeTagsThatWouldBreakTheHeaderAreLeftOut()
+    {
+        digg_assert_same( array( '/', 'tag=ok.tag_1' ),
+            DiggVoteService::purgeEntries( array( '' ), array(), array( 'ok.tag_1', 'bad tag', "x\r\ny", 'a,b', '', 42 ) ) );
+    }
 }

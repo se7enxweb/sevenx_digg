@@ -162,7 +162,7 @@ class DiggVoteService
      * @param eZContentObject $object
      * @param eZUser $user the voter
      * @param bool $sendPurgeHeader send X-LiteSpeed-Purge for the pages that show the vote ([VoteSettings] LiteSpeedPurge)
-     * @return string[] the purged paths (empty when no header was sent)
+     * @return string[] the purged paths and tags (empty when no header was sent)
      */
     public static function afterVote( eZContentObject $object, $user, $sendPurgeHeader = null )
     {
@@ -224,10 +224,45 @@ class DiggVoteService
             eZURI::transformURI( $url, false, 'relative' );
             $list[] = $url;
         }
-        $header = self::purgeHeaderValue( $list );
-        if ( $header !== '' && !headers_sent() )
-            header( 'X-LiteSpeed-Purge: ' . $header, false );
-        return self::purgePaths( $list );
+        return self::sendPurgeHeader( $list );
+    }
+
+    /**
+     * Sends X-LiteSpeed-Purge for the given pages plus the site's listing pages ([VoteSettings] LiteSpeedPurgePaths[])
+     * and tags ([VoteSettings] LiteSpeedPurgeTags[]). Used after a vote and after a moderation action.
+     *
+     * @param string[] $urls relative URLs of the pages that changed
+     * @return string[] the purged paths and tags (tag=<name>)
+     */
+    public static function sendPurgeHeader( array $urls )
+    {
+        $entries = self::purgeEntries( $urls, (array)self::setting( 'LiteSpeedPurgePaths', array() ),
+                                       (array)self::setting( 'LiteSpeedPurgeTags', array() ) );
+        if ( $entries && !headers_sent() && PHP_SAPI !== 'cli' )
+            header( 'X-LiteSpeed-Purge: ' . implode( ', ', $entries ), false );
+        return $entries;
+    }
+
+    /**
+     * The entries of an X-LiteSpeed-Purge header: the normalised paths of the changed pages and of the site's listing
+     * pages, then "tag=<name>" for each tag. LiteSpeed purges a URL exactly, without its query string or what is below
+     * it, so pages with offsets (/all/upcoming/(offset)/20) are best reached by a tag their responses carry
+     * (X-LiteSpeed-Tag). Tags keep letters, digits, "_", "-" and "."; anything else is left out.
+     *
+     * @param string[] $urls
+     * @param string[] $extraPaths
+     * @param string[] $tags
+     * @return string[]
+     */
+    public static function purgeEntries( array $urls, array $extraPaths = array(), array $tags = array() )
+    {
+        $entries = self::purgePaths( array_merge( $urls, $extraPaths ) );
+        foreach ( $tags as $tag )
+        {
+            if ( is_string( $tag ) && preg_match( '/^[A-Za-z0-9_.-]{1,64}$/', trim( $tag ) ) )
+                $entries[] = 'tag=' . trim( $tag );
+        }
+        return array_values( array_unique( $entries ) );
     }
 
     /**
