@@ -1,6 +1,23 @@
 Changelog
 =========
 
+1.1.7
+-----
+
+* Added: Story moderation. Members report a story with one reason (`diggmoderation/report`, form
+  `design:diggmoderation/form.tpl` with the form token); one report per member and story, kept in
+  `digg_moderation_report`, apart from the votes. The old form posted the reason from outside the form, so no
+  report was ever stored.
+* Added: At 4 reports from different members (`diggmoderation.ini [ModerationSettings] Threshold`) the reason with
+  most reports acts as configured per reason: move (spam to the ads category), hide, demote or flag, through the
+  kernel's content operations; a moderator can revert it.
+* Added: An HTML mail with a plain-text part to the moderator for every action and the first report on a story:
+  the story card, the reports per reason as bars, and signed one-time links (HMAC, expiry) to a confirmation page:
+  Revert, Move to category, Hide, Unhide, Delete (to trash), Disable submitter, Open in admin. A link changes
+  nothing by itself; the confirmation needs a signed-in moderator (`diggmoderation/act`).
+* Added: The admin view `diggmoderation/list`: actions, reports, revert and change.
+* Added: Tests of the moderation rules and links without kernel or database.
+
 1.1.6
 -----
 
