@@ -3,7 +3,7 @@
  * digg.one kernel override of eZUser (extension sevenx_digg, loaded through EZP_AUTOLOAD_ALLOW_KERNEL_OVERRIDE
  * and var/autoload/ezp_override.php, made by bin/php/ezpgenerateautoloads.php -o).
  *
- * This file is the kernel's kernel/classes/datatypes/ezuser/ezuser.php of Exponential main 3e522e71c5, unchanged except for
+ * This file is the kernel's kernel/classes/datatypes/ezuser/ezuser.php of Exponential main d0a08ed09e, unchanged except for
  * one digg.one change:
  * Login names are at most 34 characters: eZUser::validateLoginName refuses a longer one with "User login name
  * is too long. Less than 33 characters in length." (It also covers the 124-character check digg.one kept in
@@ -1443,6 +1443,29 @@ WHERE user_id = '" . $userID . "' AND
             return false;
 
         return true;
+    }
+
+    /**
+     * Whether an account may be signed in by a login handler that verifies the password elsewhere (a directory,
+     * a text file): the same conditions the standard handler applies. The content object is published, the
+     * settings row exists and is enabled, and the account is not locked by failed sign-ins.
+     *
+     * @param int $userID
+     * @return bool
+     */
+    protected static function accountCanSignIn( $userID )
+    {
+        // Read past the in-process object cache: handlers ask right after a publish
+        $object = eZContentObject::fetch( (int)$userID, false );
+        if ( !is_array( $object ) || (int)$object['status'] !== eZContentObject::STATUS_PUBLISHED )
+            return false;
+
+        // A missing settings row is "not enabled", as in the standard handler
+        $userSetting = eZUserSetting::fetch( $userID );
+        if ( !$userSetting || !$userSetting->attribute( 'is_enabled' ) )
+            return false;
+
+        return (bool)eZUser::isEnabledAfterFailedLogin( $userID );
     }
 
     /**
