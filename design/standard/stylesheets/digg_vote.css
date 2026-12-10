@@ -1,0 +1,67 @@
+/* sevenx_digg: the AJAX vote (javascript/digg_vote.js). A site's theme can set the custom properties. */
+
+/* The vote links work with JavaScript (digg_vote.js adds html.digg-js); without it the <noscript> buttons post. */
+.news-digg .digg-vote-js-only {
+    display: none;
+}
+html.digg-js .news-digg .digg-vote-js-only {
+    display: block;
+}
+.news-digg .digg-vote-button {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 5px 0 7px 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.news-digg .digg-vote-button:focus-visible,
+.news-digg .digg-vote-js-only:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.news-digg.is-pending {
+    opacity: var(--digg-vote-pending-opacity, 0.6);
+    cursor: progress;
+}
+.news-digg.is-pending a {
+    pointer-events: none;
+}
+.digg-vote-status {
+    position: fixed;
+    left: 50%;
+    bottom: var(--digg-vote-status-offset, 1.5rem);
+    z-index: 1000;
+    max-width: min(90vw, 28rem);
+    padding: 0.6rem 1rem;
+    border-radius: var(--digg-vote-status-radius, 0.4rem);
+    background: var(--digg-vote-status-bg, #1f2937);
+    color: var(--digg-vote-status-fg, #ffffff);
+    font: inherit;
+    line-height: 1.4;
+    text-align: center;
+    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.25);
+    transform: translate(-50%, 1rem);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+}
+.digg-vote-status.is-visible {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.digg-vote-status.is-notice {
+    background: var(--digg-vote-status-notice-bg, #7c2d12);
+}
+@media (prefers-reduced-motion: reduce) {
+    .digg-vote-status,
+    .digg-vote-status.is-visible {
+        transition: none;
+    }
+}

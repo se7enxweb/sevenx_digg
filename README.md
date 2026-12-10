@@ -125,6 +125,52 @@ The solution is configured to work virtually by default once properly installed.
 Note: Once installed. Clear caches and add the datatype to a article, product, forum thread, poll, comment or other like minded class definition as a object attribute. Use "Digg SE" from admin class editor drop down.
 
 
+Voting
+======
+
+Every story with the vote attribute shows the vote control of `content/datatype/collect/ezdiggboxoption.tpl`: the
+count, a "digg it" or "undigg" link and a form that posts to `contextual/action`. One class decides about every
+vote, `DiggVoteService` (`classes/diggvoteservice.php`): who may vote (read access to the story, collect.ini
+`CollectAnonymousData`; visitors who are not signed in are told apart by their session), storing the vote (option 0
+is a digg, option 1 an undigg) and making it visible (the story's view caches, the vote version the lists' cache
+blocks are keyed on, the member pages, and a LiteSpeed page cache).
+
+### Voting without a page reload (AJAX)
+
+With JavaScript, `design/standard/javascript/digg_vote.js` (packed by ezjscore through design.ini
+`FrontendJavaScriptList`) sends a click on "digg it" or "undigg" to ezjscore instead:
+
+    POST <site>/ezjscore/call
+    ezjscServer_function_arguments=digg::vote  + the vote form's own fields
+
+The answer is `{"error_text": "", "content": {"ok": true, "status": "ok", "dugg": true, "count": 7, "message": "..."}}`.
+The count and the link change in place, a short notice (`role="status"`) says what happened, and the control is
+busy until the answer is there. `digg::state::<object id>` answers with the count and the reader's state without
+voting. A vote is only taken from a POST, and a signed-in user's form token (ezformtoken) is sent along.
+
+Whenever the call does not work (no JavaScript, an old browser, a network error, no `ezjscore/call` policy for the
+user, an unexpected answer) the form is posted as before and the page reloads: voting never depends on JavaScript.
+The style of the notice is in `design/standard/stylesheets/digg_vote.css` (design.ini `FrontendCSSFileList`);
+a theme can set its custom properties (`--digg-vote-status-bg`, `--digg-vote-status-fg` ...).
+
+### Settings
+
+`settings/sevenx_digg.ini`, `[VoteSettings]`; override per site in `settings/override/sevenx_digg.ini.append.php`:
+
+* `FrontPageNodeID`, `CategoriesNodeID`: where a vote leads back to and where the count links (empty: no special
+  node; a vote goes back to "/" and the count links to the story's votes page). digg.one: 707 and 687.
+* `NoticeURL`: where the "undigg" link leads without JavaScript (empty: "#").
+* `AjaxVote=enabled|disabled`: the AJAX vote.
+* `LiteSpeedPurge=enabled|disabled`: after a vote, send `X-LiteSpeed-Purge` for the pages that show it.
+
+After changing them clear the template cache as well (`ezini()` values are compiled into templates).
+
+### Tests
+
+`php tests/run.php` runs the tests that need neither the kernel nor a database (the vote service's option, purge
+header and answer, and the ezjscore function's request handling); CI runs them on every PHP version.
+
+
 Troubleshooting
 ===============
 

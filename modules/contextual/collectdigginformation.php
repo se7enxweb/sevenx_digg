@@ -28,41 +28,20 @@ if ( $Module->isCurrentAction( 'CollectInformation' ) )
         return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
     if ( !$object->attribute( 'can_read' ) )
         return $Module->handleError( eZError::KERNEL_ACCESS_DENIED, 'kernel' );
-    $version = $object->currentVersion();
-    $contentObjectAttributes = $version->contentObjectAttributes();
 
-    $isInformationCollector = false;
-    foreach ( $contentObjectAttributes as $contentObjectAttribute )
-    {
-        if ( $contentObjectAttribute->contentClassAttributeIsInformationCollector() )
-        {
-            $isInformationCollector = true;
-            break;
-        }
-    }
-    if ( !$isInformationCollector )
+    // who may vote, and the user's existing vote: the same check as the AJAX vote (DiggVoteService)
+    $check = DiggVoteService::check( $object );
+    if ( $check['status'] === DiggVoteService::STATUS_NOT_COLLECTOR )
     {
         return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
     }
-
-    $user = eZUser::currentUser();
-    $isLoggedIn = $user->attribute( 'is_logged_in' );
-    $allowAnonymous = true;
-    if ( !$isLoggedIn )
-    {
-        $allowAnonymous = DiggInfoCollection::allowAnonymous( $object );
-    }
-
-    $newCollection = false;
-    $collection = false;
-    $userDataHandling = DiggInfoCollection::userDataHandling( $object );
-    if ( $userDataHandling == 'unique' or
-         $userDataHandling == 'overwrite'  )
-        $collection = DiggInfoCollection::fetchByUserIdentifier( DiggInfoCollection::currentUserIdentifier(), $object->attribute( 'id' ) );
-    if ( ( !$isLoggedIn and
-           !$allowAnonymous ) or
-         ( $userDataHandling == 'unique' and
-           $collection ) )
+    $user = $check['user'];
+    $isLoggedIn = $check['is_logged_in'];
+    $allowAnonymous = $check['allow_anonymous'];
+    $userDataHandling = $check['handling'];
+    $collection = $check['collection'];
+    if ( $check['status'] === DiggVoteService::STATUS_ANONYMOUS or
+         $check['status'] === DiggVoteService::STATUS_EXISTING )
     {
         $tpl = eZTemplate::factory();
 
@@ -146,129 +125,19 @@ if ( $Module->isCurrentAction( 'CollectInformation' ) )
 
         return $Result;
     }
-    if ( !$collection )
-    {
-        $collection = DiggInfoCollection::create( $ObjectID, DiggInfoCollection::currentUserIdentifier() );
-        $collection->store();
-        $newCollection = true;
-    }
-    else
-        $collection->setAttribute( 'modified', time() );
 
-
-    // Check every attribute if it's supposed to collect information
-    $attributeDataBaseName = 'ContentObjectAttribute';
-    $unvalidatedAttributes = array();
-    $canCollect = true;
-    $requireFixup = false;
-    foreach ( array_keys( $contentObjectAttributes ) as $key )
-    {
-        $contentObjectAttribute = $contentObjectAttributes[$key];
-        $contentClassAttribute = $contentObjectAttribute->contentClassAttribute();
-
-        if ( $contentClassAttribute->attribute( 'is_information_collector' ) )
-        {
-            $inputParameters = null;
-            $status = $contentObjectAttribute->validateInformation( $http, $attributeDataBaseName, $inputParameters );
-            if ( $status == eZInputValidator::STATE_INTERMEDIATE )
-                $requireFixup = true;
-            else if ( $status == eZInputValidator::STATE_INVALID )
-            {
-                $canCollect = false;
-                $description = $contentObjectAttribute->attribute( 'validation_error' );
-                $hasValidationError = $contentObjectAttribute->attribute( 'has_validation_error' );
-                if ( $hasValidationError )
-                {
-                    if ( !$description )
-                        $description = false;
-                    $validationName = $contentClassAttribute->attribute( 'name' );
-                    $unvalidatedAttributes[] = array( 'id' => $contentObjectAttribute->attribute( 'id' ),
-                                                      'identifier' => $contentClassAttribute->attribute( 'identifier' ),
-                                                      'name' => $validationName,
-                                                      'description' => $description );
-                }
-                else
-                {
-                    $validationName = $contentClassAttribute->attribute( 'name' );
-                    $unvalidatedAttributes[] = array( 'id' => $contentObjectAttribute->attribute( 'id' ),
-                                                      'identifier' => $contentClassAttribute->attribute( 'identifier' ),
-                                                      'name' => $validationName,
-                                                      'description' => 'Attribute did not validate as it seems to missing in form.' );
-                }
-            }
-            else if ( $status == eZInputValidator::STATE_ACCEPTED )
-            {
-            }
-        }
-    }
-    $collectionAttributes = array();
-
-    $db = eZDB::instance();
-    $db->begin();
-
-    foreach ( array_keys( $contentObjectAttributes ) as $key )
-    {
-        $contentObjectAttribute = $contentObjectAttributes[$key];
-        $contentClassAttribute = $contentObjectAttribute->contentClassAttribute();
-
-        if ( $contentClassAttribute->attribute( 'is_information_collector' ) )
-        {
-            // Collect the information for the current attribute
-            if ( $newCollection )
-                $collectionAttribute = DiggInfoCollectionAttribute::create( $collection->attribute( 'id' ) );
-            else
-                $collectionAttribute = DiggInfoCollectionAttribute::fetchByObjectAttributeID( $collection->attribute( 'id' ), $contentObjectAttribute->attribute( 'id' ) );
-            if ( $collectionAttribute and $contentObjectAttribute->collectInformation( $collection, $collectionAttribute, $http, "ContentObjectAttribute" ) )
-            {
-                if ( $canCollect )
-                {
-                    $collectionAttribute->store();
-                }
-            }
-            else
-            {
-            }
-            $collectionAttributes[$contentObjectAttribute->attribute( 'id' )] = $collectionAttribute;
-        }
-    }
-    $db->commit();
+    // validate and store the vote (DiggVoteService, shared with the AJAX vote)
+    $stored = DiggVoteService::store( $object, $collection, $http );
+    $collection = $stored['collection'];
+    $canCollect = $stored['stored'];
+    $unvalidatedAttributes = $stored['unvalidated_attributes'];
+    $collectionAttributes = $stored['collection_attributes'];
 
     if ( $canCollect )
     {
-        $collection->sync();
-
-        // The count and the member's vote state are part of the story's cached views and of its lists' blocks: clear
-        // the views (the story, its parents, the listing pages of viewcache.ini) and bump the vote version the lists'
-        // cache-blocks are keyed on. The template-block cache as a whole stays (expiring it cost a list 10 s).
-        eZContentCacheManager::clearObjectViewCacheIfNeeded( (int)$ObjectID );
-        $expiry = eZExpiryHandler::instance();
-        $expiry->setTimestamp( 'digg-vote-version', max( time(), (int)$expiry->getTimestamp( 'digg-vote-version', 0 ) + 1 ) );
-        // Write it now, not at shutdown: the browser follows the redirect at once.
-        $expiry->store();
-        // expiry.php is read with include(): drop OPcache's copy too, or the next requests keep the old expiry
-        // for up to opcache.revalidate_freq seconds (the redirect's own page among them).
-        if ( function_exists( 'opcache_invalidate' ) )
-            opcache_invalidate( eZExpiryHandler::filePath(), true );
-        // The member pages show the count and the vote link as well: the submitter's and the voter's profile and its
-        // lists ("submitted", "diggs": the member node's children), kept a day since 2026-11-22. Not in the story's
-        // smart cache rules (they are not its parents), so cleared here.
-        $memberNodes = array();
-        $memberIDs = array( (int)$object->attribute( 'owner_id' ), (int)$user->attribute( 'contentobject_id' ) );
-        // every member who voted on the story lists it under "diggs"
-        foreach ( eZDB::instance()->arrayQuery( 'SELECT DISTINCT creator_id FROM digginfocollection WHERE contentobject_id = ' . (int)$ObjectID ) as $voterRow )
-            $memberIDs[] = (int)$voterRow['creator_id'];
-        foreach ( array_unique( $memberIDs ) as $memberID )
-        {
-            $member = $memberID ? eZContentObject::fetch( $memberID ) : null;
-            $memberNode = $member ? $member->attribute( 'main_node' ) : null;
-            if ( !$memberNode )
-                continue;
-            $memberNodes[] = (int)$memberNode->attribute( 'node_id' );
-            foreach ( $memberNode->children() as $child )
-                $memberNodes[] = (int)$child->attribute( 'node_id' );
-        }
-        if ( $memberNodes )
-            eZContentCacheManager::clearNodeViewCacheArray( $memberNodes );
+        // the count and the vote state everywhere: view caches, the vote version of the lists, the member pages,
+        // and the anonymous copies of a LiteSpeed page cache
+        DiggVoteService::afterVote( $object, $user );
 
         $sendEmail = DiggInfoCollection::sendOutEmail( $object );
         $redirectToNodeID = false;
@@ -416,8 +285,7 @@ if ( $Module->isCurrentAction( 'CollectInformation' ) )
     }
     else
     {
-        $collection->remove();
-
+        // DiggVoteService::store() did not keep the vote
         return $Module->run( 'view', array( $ViewMode, $NodeID ),
                              array( 'ViewCache' => false,
                                     'AttributeValidation' => array( 'processed' => true,
