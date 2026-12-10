@@ -645,9 +645,12 @@ class DiggModerationService
                                  'created' => (int)$action->attribute( 'created' ) );
         }
         $siteName = (string)eZINI::instance()->variable( 'SiteSettings', 'SiteName' );
+        // the subject names the site by its host (digg.one), short enough for a phone's list of mails
+        $host = (string)parse_url( self::siteURL(), PHP_URL_HOST );
+        $host = $host !== '' ? preg_replace( '/^www\./', '', $host ) : $siteName;
         $subject = $kind === 'action'
-            ? sprintf( '[%s moderation] %s: %s', $siteName, self::actionSummary( $actionInfo ), $card['title'] )
-            : sprintf( '[%s moderation] first report: %s', $siteName, $card['title'] );
+            ? sprintf( '%s moderation: %s: %s', $host, self::actionSummary( $actionInfo ), $card['title'] )
+            : sprintf( '%s moderation: first report: %s', $host, $card['title'] );
 
         $tpl = eZTemplate::factory();
         foreach ( array( 'kind' => $kind, 'card' => $card, 'action' => $actionInfo, 'links' => $links, 'subject' => $subject,
