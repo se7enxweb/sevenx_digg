@@ -14,7 +14,7 @@
         <input type="hidden" name="ViewMode" value="full" />
         <input type="hidden" name="collection_redirect" value="{if and( $digg_front_node|ne( '' ), $current_node.node_id|eq( $digg_front_node ) )}/{else}{if and( $digg_categories_node|ne( '' ), $node.parent.parent.node_id|eq( $digg_categories_node ) )}{if $userDuggStory}{$node.url_alias|ezurl('no')}{else}{$node.parent.url_alias|ezurl('no')}{/if}{else}/{/if}{/if}" />
 
-    <div class="content-diggs" style="display:none">
+    <div class="content-diggs" hidden>
 
 {let option_id=cond( is_set( $#collection_attributes[$attribute.id]), $#collection_attributes[$attribute.id].data_int, false() )}
 <div class="block">
