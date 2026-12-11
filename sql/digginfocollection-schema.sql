@@ -14,7 +14,7 @@ CREATE TABLE `digginfocollection` (
   `user_identifier` varchar(34) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `digginfocollection_co_id_created` (`contentobject_id`,`created`)
-) ENGINE=InnoDB AUTO_INCREMENT=400 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -38,7 +38,7 @@ CREATE TABLE `digginfocollection_attribute` (
   KEY `digginfocollection_attr_co_id` (`contentobject_id`),
   KEY `digginfocollection_attr_coa_id` (`contentobject_attribute_id`),
   KEY `digginfocollection_attr_ic_id` (`informationcollection_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=257 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 -- Dump completed on 2024-10-18 11:47:28

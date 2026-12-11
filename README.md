@@ -124,6 +124,10 @@ The solution is configured to work virtually by default once properly installed.
 
 Note: Once installed. Clear caches and add the datatype to a article, product, forum thread, poll, comment or other like minded class definition as a object attribute. Use "Digg SE" from admin class editor drop down.
 
+The vote tables: `sql/digginfocollection-schema.sql` (MySQL/MariaDB) or `sql/postgresql/digginfocollection-schema.sql`
+(PostgreSQL). The PostgreSQL files are the statements the kernel's eZDbSchema generates from the MySQL ones; every
+statement can run again. `DIGG_TEST_PGSQL='{...}' php tests/postgresql-schema.php` checks them on a test database.
+
 
 Voting
 ======
@@ -185,7 +189,8 @@ changes nothing; the page's button posts the form, and the operation runs only f
 The admin view `diggmoderation/list` (policy `diggmoderation/act`) lists the actions with their reports and lets a
 moderator revert or change them, and the stories with open reports below the threshold.
 
-Install: create the tables with `sql/diggmoderation-schema.sql`, set the secret and the targets in
+Install: create the tables with `sql/diggmoderation-schema.sql` (MySQL/MariaDB) or
+`sql/postgresql/diggmoderation-schema.sql` (PostgreSQL), set the secret and the targets in
 `settings/override/diggmoderation.ini.append.php`, regenerate the autoloads and clear the caches.
 
 ### Settings
