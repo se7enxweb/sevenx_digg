@@ -105,10 +105,15 @@ foreach ( $parents as $parent )
 }
 
 $titlePath = $path;
+// The story is a link back to its full view (by its URL alias in the path template), followed by what this page
+// is: "Diggs" for contextual/diggcollectedinfo, "Results" for contextual/collectedinfo (digg.one, 2026-12-09).
 $path[] = array( 'text' => $object->attribute( 'name' ),
-                 'url' => false,
-                 'url_alias' => false,
+                 'url' => '/content/view/full/' . $node->attribute( 'node_id' ),
+                 'url_alias' => $node->attribute( 'url_alias' ),
                  'node_id' => $node->attribute( 'node_id' ) );
+$path[] = array( 'text' => ( isset( $Params['FunctionName'] ) && $Params['FunctionName'] === 'diggcollectedinfo' ) ? 'Diggs' : 'Results',
+                 'url' => false,
+                 'url_alias' => false );
 
 $titlePath[] = array( 'text' => $title,
                       'url' => false,
