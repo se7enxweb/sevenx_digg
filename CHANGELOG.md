@@ -1,6 +1,17 @@
 Changelog
 =========
 
+1.1.8
+-----
+
+* Updated: The kernel overrides of eZContentObjectTreeNode and eZUser follow Exponential main f3ab7a3a27 (the
+  three-way merge digg.one runs), so installing the extension no longer takes them back to an older kernel.
+* Updated: The vote box hides its options with the hidden attribute in place of an inline style.
+* Updated: The diggs and results pages (contextual/diggcollectedinfo, contextual/collectedinfo) link back to their
+  story in the path, followed by "Diggs" or "Results".
+* Updated: After a vote or a moderation action the LiteSpeed purge also covers the site's listing pages and tags;
+  moderation mails name the site by its host in the subject.
+
 1.1.7
 -----
 
