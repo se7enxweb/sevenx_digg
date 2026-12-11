@@ -1,6 +1,17 @@
 Changelog
 =========
 
+1.1.9
+-----
+
+* Added: PostgreSQL table definitions, `sql/postgresql/digginfocollection-schema.sql` and
+  `sql/postgresql/diggmoderation-schema.sql`: the statements the kernel's eZDbSchema generates from the MySQL files,
+  each runnable again; `tests/postgresql-schema.php` checks them on a test database.
+* Fixed: The kernel override of eZUser matches the login and e-mail address at sign-in without regard to case on
+  PostgreSQL and the other case-sensitive engines (eZUser::loginMatchSQL(), as Exponential pull request 562).
+* Fixed: The MySQL vote schema loads on MariaDB (no MySQL 8 collation); a class attribute is read by its id as a
+  number.
+
 1.1.8
 -----
 
