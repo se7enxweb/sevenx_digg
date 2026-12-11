@@ -173,7 +173,7 @@ class DiggInfoCollectionAttribute extends eZPersistentObject
     function contentClassAttributeName()
     {
         $db = eZDB::instance();
-        $nameArray = $db->arrayQuery( "SELECT serialized_name_list FROM ezcontentclass_attribute WHERE id='$this->ContentClassAttributeID'" );
+        $nameArray = $db->arrayQuery( "SELECT serialized_name_list FROM ezcontentclass_attribute WHERE id=" . (int)$this->ContentClassAttributeID );
 
         return eZSerializedObjectNameList::nameFromSerializedString( $nameArray[0]['serialized_name_list'] );
     }
