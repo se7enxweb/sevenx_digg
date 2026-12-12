@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+* Updated: The kernel overrides of eZContentObjectTreeNode and eZUser follow Exponential main 6ed54ff4f9, with the
+  per-request cache of node, main node, parent and user rows (Exponential pull request 567) and the kernel fixes
+  since main d0a08ed09e; the one digg.one change in each is kept as before.
+
 1.1.9
 -----
 

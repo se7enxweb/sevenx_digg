@@ -3,7 +3,7 @@
  * digg.one kernel override of eZUser (extension sevenx_digg, loaded through EZP_AUTOLOAD_ALLOW_KERNEL_OVERRIDE
  * and var/autoload/ezp_override.php, made by bin/php/ezpgenerateautoloads.php -o).
  *
- * This file is the kernel's kernel/classes/datatypes/ezuser/ezuser.php of Exponential main d0a08ed09e, unchanged except for
+ * This file is the kernel's kernel/classes/datatypes/ezuser/ezuser.php of Exponential main 6ed54ff4f9, unchanged except for
  * one digg.one change:
  * Login names are at most 34 characters: eZUser::validateLoginName refuses a longer one with "User login name
  * is too long. Less than 33 characters in length." (It also covers the 124-character check digg.one kept in
@@ -12,7 +12,8 @@
  * When the kernel is upgraded, take the new kernel file, apply the change below again and keep this header.
  * The change against the kernel file:
  *
- * @@ -3685,2 +3685,8 @@ WHERE user_id = '" . $userID . "' AND
+ * @@ -3761,4 +3761,10 @@
+ *              }
  *          }
  * +        // digg.one: login names are at most 34 characters (carried from sevenx_digg's eZUser copy)
  * +        if ( strlen( $loginName ) > 34 )
@@ -21,6 +22,7 @@
  * +            return false;
  * +        }
  *          return true;
+ *      }
  */
 /**
  * File containing the eZUser class.
@@ -514,11 +516,21 @@ class eZUser extends eZPersistentObject
     {
         if ( !$id )
             return null;
-        
-        return eZPersistentObject::fetchObject( eZUser::definition(),
-                                                null,
-                                                array( "contentobject_id" => $id ),
-                                                $asObject );
+        if ( !is_numeric( $id ) || !expRequestObjectCache::enabledFor( eZUser::definition() ) )
+            return eZPersistentObject::fetchObject( eZUser::definition(),
+                                                    null,
+                                                    array( "contentobject_id" => $id ),
+                                                    $asObject );
+
+        // The row is read once per request (expRequestObjectCache): the creator and the owner of every story line
+        // of a front page were asked for again and again. Every caller gets an object of its own.
+        $row = expRequestObjectCache::remember( 'user', (int)$id, function() use ( $id ) {
+            $row = eZPersistentObject::fetchObject( eZUser::definition(), null, array( "contentobject_id" => (int)$id ), false );
+            return is_array( $row ) ? $row : null;
+        } );
+        if ( !is_array( $row ) )
+            return null;
+        return $asObject ? new eZUser( $row ) : $row;
     }
 
     static function fetchByName( $login, $asObject = true )
