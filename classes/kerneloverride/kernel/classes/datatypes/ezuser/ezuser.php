@@ -3,7 +3,8 @@
  * digg.one kernel override of eZUser (extension sevenx_digg, loaded through EZP_AUTOLOAD_ALLOW_KERNEL_OVERRIDE
  * and var/autoload/ezp_override.php, made by bin/php/ezpgenerateautoloads.php -o).
  *
- * This file is the kernel's kernel/classes/datatypes/ezuser/ezuser.php of Exponential main 6ed54ff4f9, unchanged except for
+ * This file is the kernel's kernel/classes/datatypes/ezuser/ezuser.php of Exponential main c541957969 with the
+ * sign-out fix of pull request #575 (b25361fa94), unchanged except for
  * one digg.one change:
  * Login names are at most 34 characters: eZUser::validateLoginName refuses a longer one with "User login name
  * is too long. Less than 33 characters in length." (It also covers the 124-character check digg.one kept in
@@ -12,7 +13,7 @@
  * When the kernel is upgraded, take the new kernel file, apply the change below again and keep this header.
  * The change against the kernel file:
  *
- * @@ -3761,4 +3761,10 @@
+ * @@ -3799,4 +3799,10 @@
  *              }
  *          }
  * +        // digg.one: login names are at most 34 characters (carried from sevenx_digg's eZUser copy)
@@ -1675,8 +1676,46 @@ WHERE user_id = '" . $userID . "' AND
         // id the browser sent no longer signs anyone in. A new id only would have kept the session's data.
         eZSession::remove();
 
+        // The browser forgets what it kept of the signed-in visit, and the is_logged_in cookie of HTTP caches ends
+        // with the session (logoutResponseHeaders())
+        self::endBrowserState();
+
         // set the property used to prevent SSO from running again
         self::$userHasLoggedOut = true;
+    }
+
+    /**
+     * The headers of the response that ends a sign-in (pure): the browser drops what it keeps of this site
+     * (Clear-Site-Data: "cache"), so no page it stored while signed in is shown again after the logout (a front
+     * cache answers the browser's If-Modified-Since for it with 304 from its anonymous copy), and the response itself
+     * is never stored.
+     *
+     * @return array name => value
+     */
+    public static function logoutResponseHeaders()
+    {
+        return array( 'Clear-Site-Data' => '"cache"',
+                      'Cache-Control' => 'private, no-store' );
+    }
+
+    /**
+     * Sends logoutResponseHeaders() and removes the is_logged_in cookie (with the path and domain it was set with,
+     * eZSession::siteCookieOptions()): the redirect that follows a logout never reaches the code that removes it
+     * for other pages. Nothing happens once the headers have gone out.
+     */
+    protected static function endBrowserState()
+    {
+        if ( headers_sent() )
+            return;
+        foreach ( self::logoutResponseHeaders() as $name => $value )
+            header( $name . ': ' . $value, true );
+        header_remove( 'Last-Modified' );
+        header_remove( 'ETag' );
+        if ( isset( $_COOKIE['is_logged_in'] ) )
+        {
+            setcookie( 'is_logged_in', '', array( 'expires' => 1 ) + eZSession::siteCookieOptions() );
+            unset( $_COOKIE['is_logged_in'] );
+        }
     }
 
     /**

@@ -1,6 +1,16 @@
 Changelog
 =========
 
+1.1.11
+------
+
+* Updated: The kernel override of eZUser follows Exponential main c541957969 with the sign-out fix of Exponential pull
+  request 575: the sign-out (eZUser::logoutCurrent()) answers Clear-Site-Data: "cache" and removes the is_logged_in
+  cookie, so a browser no longer shows its stored signed-in page after a sign-out when a front cache (Cloudflare,
+  enterngx) answers its revalidation with 304. The one digg.one change (login names of at most 34 characters) is kept
+  as before. eZContentObjectTreeNode and eZInformationCollection are unchanged: the kernel has not changed them since
+  6ed54ff4f9.
+
 1.1.10
 ------
 
