@@ -372,7 +372,7 @@ if ( $Module->isCurrentAction( 'CollectInformation' ) )
             }
             else if ( $display == 'redirect' )
             {
-                $redirectURL = eZInformationCollection::redirectURL( $object );
+                $redirectURL = DiggInfoCollection::redirectURL( $object );
                 $Module->redirectTo( $redirectURL );
             }
             else

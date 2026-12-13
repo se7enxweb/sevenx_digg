@@ -399,11 +399,14 @@ class DiggInfoCollection extends eZPersistentObject
                      is_object( $redirectURL ) )
                     $redirectURL = false;
             }
-	    else
-	    {
-	        $http = eZHTTPTool::instance();
-	        $redirectURL = $http->postVariable( $redirectURLAttribute );
-	    }
+            else
+            {
+                // without such an attribute the form may post the address to return to under that name; only a path
+                // on this site is taken (one leading slash, no line breaks)
+                $posted = eZHTTPTool::instance()->postVariable( $redirectURLAttribute, false );
+                if ( is_string( $posted ) && preg_match( '#^/(?![/\\\\])#', $posted ) && strpbrk( $posted, "\r\n" ) === false )
+                    $redirectURL = $posted;
+            }
         }
 
         if ( !$redirectURL )
