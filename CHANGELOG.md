@@ -1,6 +1,16 @@
 Changelog
 =========
 
+1.1.13
+------
+
+* Updated: The edge cache of anonymous pages sends only the CDN's own header (CDNHeader,
+  `Cloudflare-CDN-Cache-Control: max-age=<MaxAge>, stale-while-revalidate=<StaleWhileRevalidate>`) and keeps the
+  kernel's `Cache-Control`. 1.1.12 also sent `Cache-Control: public, max-age=60`: Exponential Velocity's response cache
+  stored such a page and answered it even to a voter with a session cookie, browsers kept it, and a vote purges
+  neither, so with [EdgeCacheSettings] enabled the voter and every visitor saw the count from before the vote. Only
+  without a CDNHeader is `Cache-Control: public` still sent.
+
 1.1.12
 ------
 
