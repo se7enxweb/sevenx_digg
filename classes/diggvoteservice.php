@@ -205,7 +205,9 @@ class DiggVoteService
 
         if ( $sendPurgeHeader === null )
             $sendPurgeHeader = self::setting( 'LiteSpeedPurge', 'enabled' ) === 'enabled';
-        if ( !$sendPurgeHeader )
+        // the CDN edge keeps anonymous copies too ([EdgeCacheSettings], DiggEdgeCache): its purge needs the same pages
+        $edge = class_exists( 'DiggEdgeCache' ) && DiggEdgeCache::enabled();
+        if ( !$sendPurgeHeader && !$edge )
             return array();
         // the story at each of its locations, every parent up to the top, the front page and the votes page
         foreach ( $object->attribute( 'assigned_nodes' ) as $node )
@@ -224,6 +226,11 @@ class DiggVoteService
             eZURI::transformURI( $url, false, 'relative' );
             $list[] = $url;
         }
+        if ( !$sendPurgeHeader )
+        {
+            DiggEdgeCache::queuePurge( self::purgeEntries( $list, (array)self::setting( 'LiteSpeedPurgePaths', array() ) ) );
+            return array();
+        }
         return self::sendPurgeHeader( $list );
     }
 
@@ -240,6 +247,9 @@ class DiggVoteService
                                        (array)self::setting( 'LiteSpeedPurgeTags', array() ) );
         if ( $entries && !headers_sent() && PHP_SAPI !== 'cli' )
             header( 'X-LiteSpeed-Purge: ' . implode( ', ', $entries ), false );
+        // the same pages at the CDN edge (DiggEdgeCache; nothing while [EdgeCacheSettings] Enabled=disabled)
+        if ( $entries && class_exists( 'DiggEdgeCache' ) )
+            DiggEdgeCache::queuePurge( $entries );
         return $entries;
     }
 
