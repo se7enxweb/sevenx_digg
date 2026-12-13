@@ -3,8 +3,9 @@
  * A short shared cache of anonymous pages at a CDN edge (Cloudflare), and the purge queue that keeps it current.
  *
  * Off unless sevenx_digg.ini [EdgeCacheSettings] Enabled=enabled. Then:
- * - preOutput() (response/preoutput) marks a page "Cache-Control: public, max-age=<MaxAge>" plus the CDN's own header
- *   (CDNHeader, e.g. Cloudflare-CDN-Cache-Control: max-age=<MaxAge>, stale-while-revalidate=<StaleWhileRevalidate>),
+ * - preOutput() (response/preoutput) adds the CDN's own header (CDNHeader, e.g. Cloudflare-CDN-Cache-Control:
+ *   max-age=<MaxAge>, stale-while-revalidate=<StaleWhileRevalidate>) and leaves Cache-Control as the kernel sent it, so
+ *   only the edge, which a vote purges, keeps the page (without a CDNHeader: "Cache-Control: public, max-age=<MaxAge>"),
  *   only for a visitor without any session or sign-in cookie, a GET or HEAD without a query string, a 200 answer that
  *   sets no cookie and that nothing else marked private or no-store, outside the paths of NeverCachePaths[]. Every
  *   other page keeps the kernel's headers. Votes are never touched: they are POSTs, and a voter's page (it shows their
@@ -65,14 +66,16 @@ class DiggEdgeCache
         $maxAge = max( 0, (int)( isset( $config['max_age'] ) ? $config['max_age'] : 0 ) );
         if ( $maxAge === 0 )
             return array();
-        $headers = array( 'Cache-Control' => 'public, max-age=' . $maxAge );
+        // With the CDN's own header only the edge keeps the page: the browser, the application server's response
+        // cache (Velocity) and any proxy keep the kernel's Cache-Control (no-cache), and none of them is purged by a
+        // vote: a public max-age there showed the voter and every visitor the count before the vote for a minute.
         $cdn = (string)( isset( $config['cdn_header'] ) ? $config['cdn_header'] : '' );
         if ( $cdn !== '' && preg_match( '/^[A-Za-z0-9-]+$/', $cdn ) )
         {
             $swr = max( 0, (int)( isset( $config['swr'] ) ? $config['swr'] : 0 ) );
-            $headers[$cdn] = 'max-age=' . $maxAge . ( $swr ? ', stale-while-revalidate=' . $swr : '' );
+            return array( $cdn => 'max-age=' . $maxAge . ( $swr ? ', stale-while-revalidate=' . $swr : '' ) );
         }
-        return $headers;
+        return array( 'Cache-Control' => 'public, max-age=' . $maxAge );
     }
 
     /**
@@ -132,8 +135,11 @@ class DiggEdgeCache
             ), self::config() );
             if ( $headers )
             {
-                header_remove( 'Pragma' );
-                header_remove( 'Expires' );
+                if ( isset( $headers['Cache-Control'] ) )
+                {
+                    header_remove( 'Pragma' );
+                    header_remove( 'Expires' );
+                }
                 foreach ( $headers as $name => $value )
                     header( $name . ': ' . $value );
             }
