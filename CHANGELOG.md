@@ -1,6 +1,22 @@
 Changelog
 =========
 
+1.1.14
+------
+
+* Removed: The kernel overrides of eZInformationCollection and eZUser. Each carried one digg.one change, now in the
+  extension's own code:
+  - the login name limit of 34 characters is the kernel's own rule list, in settings/site.ini.append.php
+    ([UserSettings] UserNameValidationRegex[sevenx_digg_length]), which eZUser::validateLoginName() applies;
+  - the return address a collect form posts under the redirect attribute's name is taken by DiggInfoCollection::redirectURL()
+    (the extension's collect views contextual/collectinformation and contextual/collectdigginformation), only when it is
+    a path on this site (one leading slash, no line breaks), as the copy did.
+  With kernel overrides allowed, those copies lacked methods the 6.0.15 kernel calls, and they had to be carried
+  onto every kernel release.
+* Kept: The kernel override of eZContentObjectTreeNode (URL alias name of the content root when PathPrefix has more than
+  one segment). It matches the current kernel apart from that change; no kernel extension point covers it yet.
+* Updated: Version 1.1.14 in ezinfo.php and extension.xml.
+
 1.1.13
 ------
 
