@@ -9,6 +9,12 @@ ExtensionAutoloadPath[]=sevenx_digg
 PolicyOmitList[]=diggmoderation/report
 PolicyOmitList[]=diggmoderation/confirm
 
+# The CDN edge cache of anonymous pages and its purge spool (sevenx_digg.ini [EdgeCacheSettings]; idle while disabled)
+[Event]
+Listeners[]=response/preoutput@DiggEdgeCache::preOutput
+Listeners[]=content/cache@DiggEdgeCache::contentCache
+Listeners[]=content/cache/all@DiggEdgeCache::contentCacheAll
+
 //[RegionalSettings]
 //TranslationExtensions[]=sevenx_digg
 
