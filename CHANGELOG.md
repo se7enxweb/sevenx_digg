@@ -1,6 +1,20 @@
 Changelog
 =========
 
+1.1.12
+------
+
+* Added: A short shared cache of anonymous pages at a CDN edge (Cloudflare), off by default (sevenx_digg.ini
+  [EdgeCacheSettings] Enabled). Enabled, a GET or HEAD without a query string from a visitor without any session or
+  sign-in cookie, answered 200 without a cookie and not marked private or no-store, goes out with
+  `Cache-Control: public, max-age=60` and `Cloudflare-CDN-Cache-Control: max-age=60, stale-while-revalidate=60`
+  (DiggEdgeCache, on response/preoutput). Votes are never cached or blocked: they are POSTs, and a voter's page
+  carries their session cookie. Paths of NeverCachePaths[] (sign-in, vote, edit, ajax ...) keep the kernel's headers.
+* Added: The purge spool of the edge cache: every vote and moderation action (the pages of the LiteSpeed purge), and
+  every publish or comment (content/cache: the changed nodes, the front page and LiteSpeedPurgePaths[]) appends the
+  changed pages to PurgeSpoolFile; xsh network:cloudflare:purge:watch purges them at Cloudflare in one request,
+  repeats dropped. A cleared view cache (content/cache/all) queues the whole site.
+
 1.1.11
 ------
 
