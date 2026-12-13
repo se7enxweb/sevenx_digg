@@ -17,12 +17,12 @@ class DiggEdgeCacheTest
                               'headers' => array( 'Cache-Control: no-cache, must-revalidate', 'Content-Type: text/html' ) );
     }
 
-    public static function testAnAnonymousPageIsPublicForAMinuteWithTheEdgeHeader()
+    public static function testAnAnonymousPageIsKeptAMinuteAtTheEdgeOnly()
     {
-        digg_assert_same( array( 'Cache-Control' => 'public, max-age=60',
-                                 'Cloudflare-CDN-Cache-Control' => 'max-age=60, stale-while-revalidate=60' ),
+        // only the CDN's header: the browser and Velocity keep no-cache, nothing but the purged edge holds the count
+        digg_assert_same( array( 'Cloudflare-CDN-Cache-Control' => 'max-age=60, stale-while-revalidate=60' ),
                           DiggEdgeCache::decide( self::anonymous(), self::config() ) );
-        digg_assert_same( 'public, max-age=60', current( DiggEdgeCache::decide( self::anonymous( array( 'method' => 'HEAD', 'path' => '/' ) ), self::config() ) ) );
+        digg_assert_same( 'max-age=60, stale-while-revalidate=60', current( DiggEdgeCache::decide( self::anonymous( array( 'method' => 'HEAD', 'path' => '/' ) ), self::config() ) ) );
     }
 
     public static function testAVoteOrAnyOtherPostIsNeverCached()
@@ -54,7 +54,7 @@ class DiggEdgeCacheTest
         foreach ( array( '/user/login', '/users/login', '/digg/vote/12', '/DIGG', '/content/edit/5' ) as $path )
             digg_assert_same( array(), DiggEdgeCache::decide( self::anonymous( array( 'path' => $path ) ), self::config() ), $path );
         // a prefix is a whole segment: /diggers is not /digg
-        digg_assert_same( 'public, max-age=60', current( DiggEdgeCache::decide( self::anonymous( array( 'path' => '/diggers' ) ), self::config() ) ) );
+        digg_assert_same( 'max-age=60, stale-while-revalidate=60', current( DiggEdgeCache::decide( self::anonymous( array( 'path' => '/diggers' ) ), self::config() ) ) );
     }
 
     public static function testNoMaxAgeOrABadHeaderNameSendsLess()
@@ -62,7 +62,7 @@ class DiggEdgeCacheTest
         digg_assert_same( array(), DiggEdgeCache::decide( self::anonymous(), array( 'max_age' => 0 ) + self::config() ) );
         digg_assert_same( array( 'Cache-Control' => 'public, max-age=60' ),
                           DiggEdgeCache::decide( self::anonymous(), array( 'cdn_header' => "Bad\r\nX: 1" ) + self::config() ) );
-        digg_assert_same( array( 'Cache-Control' => 'public, max-age=30', 'CDN-Cache-Control' => 'max-age=30' ),
+        digg_assert_same( array( 'CDN-Cache-Control' => 'max-age=30' ),
                           DiggEdgeCache::decide( self::anonymous(), array( 'max_age' => 30, 'swr' => 0, 'cdn_header' => 'CDN-Cache-Control' ) + self::config() ) );
     }
 
